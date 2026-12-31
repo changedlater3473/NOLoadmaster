@@ -22,6 +22,10 @@ In the aircraft selection screen, a panel shows the silhouette of your aircraft.
 
 Every choice goes through the game's own menus, so prices, supply and restrictions stay the game's.
 
+The list of loadouts, with the ready-made ones for the CI-22:
+
+![The loadout list open, with Air to air and Air to ground ready-made](pictures/loadout-manager.jpg)
+
 Click a station and its weapons are listed right there:
 
 ![The weapon list open beside the outer left wing station](pictures/weapon-list.jpg)
