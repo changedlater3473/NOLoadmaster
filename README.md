@@ -14,8 +14,10 @@ In the aircraft selection screen, a panel shows the silhouette of your aircraft.
 - Loaded weapons hang under their stations as solid shapes, nose forward. The number in the dot is how many are carried.
 - A flag beside the aircraft gives the short designation, such as `AAM-29`.
 - A pair of left and right stations changes together. Pick **Left and right apart** in the list to load them differently.
-- Save a loadout under a name, and load, replace or delete it later. Weapons, fuel and cargo places are saved.
-- Drag the panel where you like, or fold it with the button in its corner.
+- Save a loadout under a name, and load, replace or delete it later. Weapons, fuel, cargo and its places are saved.
+- The panel opens in the middle of the screen. Drag it where you like, or fold it with the button in its corner.
+- The camera stands still instead of circling the aircraft. The buttons **Quarter**, **Front**, **Side**, **Rear** and **Above** move it, on a folded panel too; press **Side** again for the other side. You can still look around with the mouse. For the game's circling camera, set `Circles` under `[Camera]` in `BepInEx/config/local.loadmaster.cfg` to `true`.
+- While the panel is open, the game's own weapon lists at the bottom are hidden; the description stays, in a box as high as its text. They stay on an aircraft with a station that the silhouette cannot show. Fold the panel to get them back, or set `Hide game lists` to `false` in `BepInEx/config/local.loadmaster.cfg`.
 
 Every choice goes through the game's own menus, so prices, supply and restrictions stay the game's.
 
@@ -36,7 +38,7 @@ Open **Manage Cargo** on an aircraft with a cargo bay.
 - The number on each unit is its place in the drop order: number 1, nearest the ramp, goes out first.
 - **Let the game pack** goes back to the game's own layout.
 
-Placing cargo works in single player only.
+In multiplayer it works too, and nobody else needs the mod. Every player's game packs your cargo by itself, so the others see the units in the game's own places. The drop order is the same for everybody: Loadmaster loads the units in an order that makes the game drop them just as you placed them. Some places have no such order; then the unit goes back and the panel says so.
 
 A recon truck on its way to the nose of the C-75. The green frame shows where it will stand:
 
@@ -45,6 +47,12 @@ A recon truck on its way to the nose of the C-75. The green frame shows where it
 The APC moved to the ramp, where it goes out first:
 
 ![The APC at the ramp, in the panel and in the aircraft](pictures/cargo-bay.jpg)
+
+### With Cargo Manager Plus
+
+[Cargo Manager Plus](https://github.com/RAGessler/CargoManagerPlus) by RAGessler is a cargo menu with search, sorting, unit stats and a drop order you set by dragging, in multiplayer too. Loadmaster does not need it. If it is installed, Loadmaster leaves cargo to it and does not start its own cargo screen; everything else in Loadmaster stays the same.
+
+Saved loadouts work with both. They keep the units in their loading order, so a drop order set in Cargo Manager Plus comes back. Places set by hand in Loadmaster are only used without it; with it, the game packs the units.
 
 ## Install
 
@@ -64,6 +72,10 @@ When the game starts, the mod asks github.com whether there is a newer version. 
 - `Auto`: install without asking
 - `Off`: never connect
 
+## With UI Plus
+
+[UI Plus](https://github.com/deworadityapanji-ai/UIPlus) has a loadout view of its own. With both mods installed, Loadmaster hides UI Plus's pylon markers, weapon list and loadout presets, and leaves the rest of it alone. Your UI Plus presets are not deleted. To see both views, set `Hide its loadout view` under `[UI Plus]` in `BepInEx/config/local.loadmaster.cfg` to `false`.
+
 ## Build
 
 You need the .NET SDK and the game with BepInEx installed. No game files are part of this repository.
@@ -74,4 +86,4 @@ dotnet build -c Release -p:GameDir="C:\path\to\Nuclear Option"
 
 The result is `bin/Release/netstandard2.1/Loadmaster.dll`.
 
-Built for the game on Unity 6000.3. If a game update changes something the mod relies on, that half of the mod switches itself off and says so in the BepInEx log.
+Built for the game on Unity 6000.3. If a game update changes something the mod relies on, that part of the mod switches itself off and says so in the BepInEx log.

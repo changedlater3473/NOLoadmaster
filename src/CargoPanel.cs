@@ -12,7 +12,7 @@ namespace Loadmaster
 {
     /// <summary>
     /// Makes the bay in the game's own cargo screen larger and its units movable: drag one to its place, right click turns
-    /// it. A small panel beside it has the rest. Single player only.
+    /// it. A small panel beside it has the rest.
     /// </summary>
     internal sealed class CargoPanel : MonoBehaviour
     {
@@ -254,12 +254,25 @@ namespace Loadmaster
             if (_held < 0 || _cargo == null) return;
             int i = _held;
             _held = -1;
-            if (Bay.Place(_start, i, _want, Size.x, Size.y))
-            {
-                Layout.Set(_cargo, _start);
-                Layout.Message = "";
-            }
+            if (Bay.Place(_start, i, _want, Size.x, Size.y)) Arrange(_start);
             _ui.DisplayCargo();
+        }
+
+        /// <summary>The marked unit stays marked, though it may have another number in the list afterwards.</summary>
+        private void Arrange(List<Box> boxes)
+        {
+            bool any = _picked >= 0 && _picked < boxes.Count;
+            Box marked = any ? boxes[_picked] : default; // the mark is lost while the units are loaded anew
+            bool done = Layout.Arrange(_cargo!, boxes);
+            Layout.Message = done ? "" : "The other players' games can not drop the units in that order. Try another place.";
+            if (done && any) _picked = Layout.Boxes(_cargo!).FindIndex(b => Mathf.Abs(b.MidX - marked.MidX) < 0.02f && Mathf.Abs(b.MidZ - marked.MidZ) < 0.02f);
+        }
+
+        internal static void Redraw()
+        {
+            if (!Open || _latest!._cargo == null || _latest._off) return;
+            _latest._picked = -1;
+            _latest._ui.DisplayCargo();
         }
 
         private void Turn()
@@ -270,7 +283,7 @@ namespace Loadmaster
             if (Bay.Nearest(boxes[_picked].Turn(), boxes, _picked, Size.x, Size.y) is { } b)
             {
                 boxes[_picked] = b;
-                Layout.Set(_cargo, boxes);
+                Arrange(boxes);
             }
             else Layout.Message = "No room to turn it";
             _ui.DisplayCargo();

@@ -24,12 +24,19 @@ namespace Loadmaster
         private static bool _loading;
 
         internal static string Message = "";
+        private const string PackedNow = "The other players' games can not drop it in that order, so the game packs it now";
 
         private readonly List<bool> _turned = new List<bool>();
         private bool _byHand;
         private Box _next;
 
-        internal static bool On => GameManager.gameState == GameState.SinglePlayer;
+        /// <summary>False with Cargo Manager Plus, or if the game has changed: then the game packs, and places in the loadout file are left alone.</summary>
+        internal static bool Works;
+
+        internal static bool On => Works && (GameManager.gameState == GameState.SinglePlayer || Shared);
+
+        /// <summary>Other computers drop this cargo too, by the list alone: see <see cref="Packing"/>.</summary>
+        internal static bool Shared => GameManager.gameState == GameState.Multiplayer;
 
         internal static Layout Of(UnitCargo cargo) => cargo.TryGetComponent(out Layout l) ? l : cargo.gameObject.AddComponent<Layout>();
 
@@ -46,7 +53,32 @@ namespace Loadmaster
             return boxes;
         }
 
-        internal static void Set(UnitCargo cargo, IReadOnlyList<Box> boxes, bool save = true)
+        /// <summary>Places the units by hand. In multiplayer the list is loaded anew if the others need another one for the same drop order; false, and nothing has changed, when there is none.</summary>
+        internal static bool Arrange(UnitCargo cargo, List<Box> boxes)
+        {
+            if (!Shared || boxes.Count != Units(cargo).Count)
+            {
+                Set(cargo, boxes);
+                return true;
+            }
+            Vector3 size = cargo.CargoLimits.dimensions;
+            List<UnitDefinition> units = Units(cargo).ToList(), kinds = units.Distinct().ToList();
+            List<Box> after = boxes.ToList();
+            int[]? from = Packing.Find(units.Select(u => kinds.IndexOf(u)).ToList(), Sizes(units), after, size.x, size.z);
+            if (from == null) return false;
+            List<UnitDefinition> next = from.Select(i => units[i]).ToList();
+            if (!next.SequenceEqual(units) && !Load(cargo, next))
+            {
+                Load(cargo, units); // the game's own places again
+                return false;
+            }
+            Set(cargo, after);
+            return true;
+        }
+
+        private static List<Vector2> Sizes(IEnumerable<UnitDefinition> units) => units.Select(u => new Vector2(u.width, u.length)).ToList();
+
+        private static void Set(UnitCargo cargo, IReadOnlyList<Box> boxes, bool save = true)
         {
             if (boxes.Count != Units(cargo).Count || Carried(cargo).Count != boxes.Count) return;
             Layout l = Of(cargo);
@@ -74,7 +106,7 @@ namespace Loadmaster
                 Box b = boxes[i];
                 if (Mathf.Abs((b.Turned ? b.L : b.W) - aboard[i].width) > 0.01f || Mathf.Abs((b.Turned ? b.W : b.L) - aboard[i].length) > 0.01f || !Bay.Free(b, boxes, i, size.x, size.z)) return;
             }
-            Set(cargo, boxes);
+            Arrange(cargo, boxes); // else the game's own places stay
         }
 
         /// <summary>Loads the same units again, without one of them if asked, in the game's own places or in the ones given.</summary>
@@ -91,7 +123,7 @@ namespace Loadmaster
                 return;
             }
             Saved.Remove(Key(cargo));
-            if (boxes != null && units.Count > 0) Set(cargo, boxes);
+            if (boxes != null && units.Count > 0 && !Arrange(cargo, boxes)) Message = PackedNow;
         }
 
         private static bool Load(UnitCargo cargo, List<UnitDefinition> units)
@@ -168,7 +200,20 @@ namespace Loadmaster
                 if (Message == "") Message = "The game can not pack one more";
                 return;
             }
-            if (ByHand(__instance)) Saved[Key(__instance)] = Boxes(__instance).ToArray();
+            if (ByHand(__instance))
+            {
+                if (!Shared)
+                {
+                    Saved[Key(__instance)] = Boxes(__instance).ToArray();
+                    return;
+                }
+                if (!Arrange(__instance, Boxes(__instance)))
+                {
+                    Load(__instance, Units(__instance).ToList());
+                    Message = PackedNow;
+                }
+                CargoPanel.Redraw(); // the units may stand in another order in the list
+            }
             else Saved.Remove(Key(__instance));
         }
 
@@ -186,7 +231,9 @@ namespace Loadmaster
         {
             if (!On || Units(__instance).Count == 0) return;
             Aircraft? ac = Part(__instance).parentUnit as Aircraft;
-            if (ac == null || (ac.networked && ac.Player == null) || !Saved.TryGetValue(Key(__instance), out Box[] boxes)) return; // AI aircraft keep the game's places
+            if (ac == null || (ac.networked && (ac.Player == null || (Shared && !GameManager.IsLocalPlayer(ac.Player)))) || !Saved.TryGetValue(Key(__instance), out Box[] boxes)) return; // other aircraft keep the game's places
+            Vector3 size = __instance.CargoLimits.dimensions;
+            if (Shared && !Packing.Same(Sizes(Units(__instance)), boxes, size.x, size.z)) return; // placed in single player, for another drop order
             Set(__instance, boxes, save: false);
             UpdateAmmo(__instance); // another unit goes out first now
             Plugin.Log?.LogInfo($"[Loadmaster] {boxes.Length} units placed by hand in {ac.definition.unitName}");

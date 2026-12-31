@@ -48,7 +48,10 @@ namespace Loadmaster
         private AircraftSelectionMenu _menu = null!;
         private Aircraft _plane = null!;
         private RectTransform _me = null!, _body = null!;
+        private RectTransform? _views;
         private CanvasGroup _group = null!;
+        private CanvasGroup? _row;
+        private Description? _text;
         private TMP_Dropdown _model = null!, _saved = null!;
         private TMP_InputField _name = null!;
         private TMP_Text _message = null!, _title = null!, _fold = null!, _delete = null!, _save = null!, _update = null!;
@@ -57,10 +60,11 @@ namespace Loadmaster
         private readonly List<(int Of, TMP_Text Text, Image Pole, Image Line)> _flags = new List<(int, TMP_Text, Image, Image)>();
         private RectTransform _flagRoot = null!;
         private float _high, _next, _sure = -1f;
-        private int _hover = -1, _frames;
+        private int _hover = -1, _frames, _looks;
         private Choice? _choice;
         private readonly List<Place> _places = new List<Place>();
         private string _hung = "-";
+        private bool _allHere; // every station has a dot; else the game's row is still needed
         private Color _full, _empty, _marked;
 
         // ---- building ----
@@ -82,6 +86,7 @@ namespace Loadmaster
                 p._plane = Stations.Plane(screen);
                 p._model = Stations.Menu(all[0]);
                 p.Make(all);
+                p._text = Description.Find(menu, Stations.GameRow(screen));
                 go.SetActive(true);
                 return p;
             }
@@ -161,7 +166,8 @@ namespace Loadmaster
                 _places.Add(new Place { Of = _stations[index], X = x, Y = down, Points = points, Arm = arm, Count = count });
             }
             string without = string.Join(", ", _stations.Where(s => s.Dots.Count == 0).Select(s => Stations.NameOf(s.Game)));
-            if (without != "") Plugin.Log?.LogInfo($"[Loadmaster] only in the game's row: {without}");
+            _allHere = without == "";
+            if (!_allHere) Plugin.Log?.LogInfo($"[Loadmaster] only in the game's row: {without}");
 
             float y = Bar + High + 2f * Pad, wide = Wide - 2f * Pad;
             _saved = Copy(_model, _body, Pad, y, wide, Row);
@@ -173,7 +179,24 @@ namespace Loadmaster
             _message = Write(_body, "", 13f, _marked, Pad, y + Row + 2f, wide, 34f, TextAlignmentOptions.Left);
             _message.textWrappingMode = TextWrappingModes.Normal;
             List();
+            if (Views.Works) Cameras(wide);
             Folded();
+        }
+
+        /// <summary>A row of views of the aircraft, there on a folded panel too.</summary>
+        private void Cameras(float wide)
+        {
+            _views = New("Views", _me);
+            var all = new (string, Action)[]
+            {
+                ("Quarter", () => Views.Pick(Views.View.Quarter)),
+                ("Front", () => Views.Pick(Views.View.Front)),
+                ("Side", Views.PickSide),
+                ("Rear", () => Views.Pick(Views.View.Rear)),
+                ("Above", () => Views.Pick(Views.View.Above)),
+            };
+            float each = (wide - 4f * (all.Length - 1)) / all.Length;
+            for (int i = 0; i < all.Length; i++) Press(_views, all[i].Item1, i * (each + 4f), 0f, each, Row - 4f, all[i].Item2, Donate(_menu)).fontSize = 12f;
         }
 
         private static Color Solid(Color c) => Native.Solid(c);
@@ -379,21 +402,52 @@ namespace Loadmaster
             {
                 if (_screen == null || _plane == null || Stations.Plane(_screen) != _plane) { Destroy(gameObject); return; }
                 if (++_frames == 3) Settle();
-                bool aside = _frames < 3 || CargoPanel.Open || NoHangars(_menu).activeInHierarchy; // the game's own windows go first
+                bool cargo = CargoOpen, closed = cargo || NoHangars(_menu).activeInHierarchy, aside = _frames < 3 || closed; // the game's own windows go first
                 if (aside && _choice != null) _choice.Close();
                 _group.alpha = aside ? 0f : 1f;
                 _group.blocksRaycasts = _group.interactable = !aside;
+                // the cargo menu hangs in the game's row, so the row is back while that is open
+                bool lists = closed || !_allHere || !Stations.HideRow.Value || !Stations.Open.Value || UiPlus.Shown;
+                Lists(lists);
+                if (cargo || UiPlus.Shown) _text?.Restore();
+                else _text?.Fit(lists);
                 if (_sure > 0f && Time.unscaledTime > _sure) Unsure();
                 if (Time.unscaledTime < _next) return;
                 _next = Time.unscaledTime + 0.1f;
                 Updates();
                 Follow();
+                Beside();
             }
             catch (Exception e)
             {
                 enabled = false;
                 Stations.Failed(this, e);
             }
+        }
+
+        private bool CargoOpen => Stations.GameRow(_screen).GetComponentInChildren<CargoManagerUI>() != null;
+
+        private void OnDisable() => GameScreen();
+
+        /// <summary>The game's lists and description as the game has them.</summary>
+        internal void GameScreen()
+        {
+            Lists(true);
+            _text?.Restore();
+        }
+
+        /// <summary>Shows or hides the game's own row of weapon lists. It stays in use: every choice still goes through it. The description under it stays.</summary>
+        private void Lists(bool show)
+        {
+            if (show && _row == null) return;
+            if (_row == null)
+            {
+                GameObject row = Stations.GameRow(_screen).gameObject;
+                _row = row.TryGetComponent(out CanvasGroup there) ? there : row.AddComponent<CanvasGroup>();
+            }
+            _row.alpha = show ? 1f : 0f;
+            _row.blocksRaycasts = show;
+            if (show) _row = null;
         }
 
         /// <summary>The button for a new version stands in the title bar, so it is there on a folded panel too.</summary>
@@ -590,23 +644,26 @@ namespace Loadmaster
 
         // ---- place and fold ----
 
+        private static bool Dragged => Stations.Left.Value >= 0f && Stations.Bottom.Value >= 0f;
+
+        /// <summary>Where it was dragged to, else the middle of the screen.</summary>
         private void Settle()
         {
-            var parent = (RectTransform)_me.parent;
-            Rect all = parent.rect;
+            Rect all = ((RectTransform)_me.parent).rect;
             Vector2 size = _me.sizeDelta * _me.localScale.x;
-            Vector2 at;
-            if (Stations.Left.Value >= 0f && Stations.Bottom.Value >= 0f) at = new Vector2(Stations.Left.Value * all.width, Stations.Bottom.Value * all.height);
-            else
-            {
-                var corners = new Vector3[4];
-                ((RectTransform)Stations.GameRow(_screen)).GetWorldCorners(corners);
-                Vector2 low = (Vector2)parent.InverseTransformPoint(corners[0]) - all.min, high = (Vector2)parent.InverseTransformPoint(corners[2]) - all.min;
-                if (high.x - low.x >= high.y - low.y) at = new Vector2(10f, (low.y + high.y) / 2f < all.height / 2f ? high.y + 10f : low.y - 10f - size.y);
-                else at = new Vector2((low.x + high.x) / 2f < all.width / 2f ? high.x + 10f : low.x - 10f - size.x, (low.y + high.y - size.y) / 2f);
-            }
-            Move(at);
-            Plugin.Log?.LogInfo($"[Loadmaster] panel at {_me.anchoredPosition}, {size} of {all.size}, hidden by cargo {CargoPanel.Open}, by the hangar note {NoHangars(_menu).activeInHierarchy}");
+            Move(Dragged ? new Vector2(Stations.Left.Value * all.width, Stations.Bottom.Value * all.height) : (all.size - size) / 2f);
+            Plugin.Log?.LogInfo($"[Loadmaster] panel at {_me.anchoredPosition}, {size} of {all.size}, hidden by cargo {CargoOpen}, by the hangar note {NoHangars(_menu).activeInHierarchy}");
+        }
+
+        /// <summary>UI Plus docks its list of aircraft to the left edge, some frames later than this panel is there. The place saved from dragging is kept for when the list is not.</summary>
+        private void Beside()
+        {
+            if (!UiPlus.Here || _looks > 50) return; // five seconds
+            _looks++;
+            float list = UiPlus.ListWidth(_menu, (RectTransform)_me.parent);
+            if (list <= 0f) return;
+            _looks = 99;
+            if (_me.anchoredPosition.x < list + 10f) Move(new Vector2(list + 10f, _me.anchoredPosition.y));
         }
 
         private void Move(Vector2 at)
@@ -635,14 +692,17 @@ namespace Loadmaster
             Stations.Open.Value = !Stations.Open.Value;
             Stations.Config.Save();
             Folded();
-            Move(_me.anchoredPosition);
+            if (Dragged) Move(_me.anchoredPosition);
+            else Settle();
         }
 
         private void Folded()
         {
             bool open = Stations.Open.Value;
             _body.gameObject.SetActive(open);
-            _me.sizeDelta = new Vector2(Wide, open ? _high : Bar);
+            float high = open ? _high : Bar;
+            if (_views != null) Put(_views, Pad, open ? high : high + 2f, Wide - 2f * Pad, Row - 4f);
+            _me.sizeDelta = new Vector2(Wide, high + (_views != null ? Row + 2f : 0f));
             _fold.text = open ? "-" : "+";
         }
 
