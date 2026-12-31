@@ -1,6 +1,6 @@
 # Loadmaster features
 
-What the mod does in version 1.7.0.
+What the mod does in version 1.8.0.
 
 ## Weapon stations
 
@@ -24,3 +24,9 @@ What the mod does in version 1.7.0.
 - Drag units to their places, turn them with a right click
 - Drop order shown as a number on every unit
 - One button gives the job back to the game's own packing
+
+## Updates
+
+- Looks for a new version on GitHub when the game starts, and shows a button for it
+- One click installs it for the next start of the game
+- Can install by itself, or be switched off, in the settings

@@ -54,6 +54,16 @@ The APC moved to the ramp, where it goes out first:
 
 Saved loadouts are in `BepInEx/config/Loadmaster.loadouts.txt`, and the panel's position in `BepInEx/config/local.loadmaster.cfg`.
 
+## Updates
+
+When the game starts, the mod asks github.com whether there is a newer version. If there is, a button in the panel's title bar installs it, and it counts from the next start of the game. The download is checked against the fingerprint GitHub gives for it, and if anything goes wrong the old version stays.
+
+`Mode` under `[Updates]` in `BepInEx/config/local.loadmaster.cfg`:
+
+- `Ask` (default): show the button
+- `Auto`: install without asking
+- `Off`: never connect
+
 ## Build
 
 You need the .NET SDK and the game with BepInEx installed. No game files are part of this repository.

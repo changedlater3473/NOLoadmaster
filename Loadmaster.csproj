@@ -8,7 +8,7 @@
     <AssemblyName>Loadmaster</AssemblyName>
     <Product>Loadmaster</Product>
     <Description>Pick weapons on a silhouette, save loadouts and place cargo by hand in Nuclear Option.</Description>
-    <Version>1.7.0</Version>
+    <Version>1.8.0</Version>
     <RootNamespace>Loadmaster</RootNamespace>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
@@ -22,6 +22,6 @@
     <DebugType>none</DebugType>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="$(M)\netstandard.dll;$(M)\mscorlib.dll;$(M)\System.dll;$(M)\System.Core.dll;$(M)\Assembly-CSharp.dll;$(M)\Mirage.dll;$(M)\UnityEngine.dll;$(M)\UnityEngine.CoreModule.dll;$(M)\UnityEngine.IMGUIModule.dll;$(M)\UnityEngine.InputLegacyModule.dll;$(M)\UnityEngine.TextRenderingModule.dll;$(M)\UnityEngine.UI.dll;$(M)\UnityEngine.UIModule.dll;$(M)\UniTask.dll;$(M)\Unity.TextMeshPro.dll;$(GameDir)\BepInEx\core\BepInEx.dll;$(GameDir)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(M)\netstandard.dll;$(M)\mscorlib.dll;$(M)\System.dll;$(M)\System.Core.dll;$(M)\Assembly-CSharp.dll;$(M)\Mirage.dll;$(M)\UnityEngine.dll;$(M)\UnityEngine.CoreModule.dll;$(M)\UnityEngine.IMGUIModule.dll;$(M)\UnityEngine.InputLegacyModule.dll;$(M)\UnityEngine.TextRenderingModule.dll;$(M)\UnityEngine.UI.dll;$(M)\UnityEngine.UIModule.dll;$(M)\UnityEngine.UnityWebRequestModule.dll;$(M)\Newtonsoft.Json.dll;$(M)\UniTask.dll;$(M)\Unity.TextMeshPro.dll;$(GameDir)\BepInEx\core\BepInEx.dll;$(GameDir)\BepInEx\core\0Harmony.dll" Private="false" />
   </ItemGroup>
 </Project>

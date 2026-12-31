@@ -6,7 +6,7 @@ using HarmonyLib;
 namespace Loadmaster
 {
     /// <summary>In the game's cargo screen: drag each unit to its place (single player only). In the aircraft selection: a silhouette with stations to click, and named loadouts.</summary>
-    [BepInPlugin("local.loadmaster", "Loadmaster", "1.7.0")]
+    [BepInPlugin("local.loadmaster", "Loadmaster", "1.8.0")]
     [BepInProcess("NuclearOption.exe")]
     public class Plugin : BaseUnityPlugin
     {
@@ -22,6 +22,7 @@ namespace Loadmaster
                 CargoPanel.ApplyPatches(h);
             });
             Half("stations", h => Stations.Start(Config, h));
+            Half("updates", _ => Updater.Start(Config, Info.Metadata.Version, Info.Location));
         }
 
         private static void Half(string name, Action<Harmony> start)

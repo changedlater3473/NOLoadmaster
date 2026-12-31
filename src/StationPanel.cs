@@ -18,7 +18,7 @@ namespace Loadmaster
     internal sealed class StationPanel : MonoBehaviour, IDragHandler, IEndDragHandler
     {
         // in units of 1/14 of the size of the game's letters
-        private const float Wide = 440f, Pad = 10f, Bar = 28f, Row = 28f, High = 340f, Dot = 19f, ArmWide = 18f, ArmLong = 46f, Side = 84f, FlagHigh = 17f;
+        private const float UpdateWide = 128f, Wide = 440f, Pad = 10f, Bar = 28f, Row = 28f, High = 340f, Dot = 19f, ArmWide = 18f, ArmLong = 46f, Side = 84f, FlagHigh = 17f;
 
         private static readonly AccessTools.FieldRef<StatusDisplay, Image> Background = AccessTools.FieldRefAccess<StatusDisplay, Image>("aircraftBackground");
         private static readonly AccessTools.FieldRef<StatusDisplay, List<PartStatusDisplay>> Parts = AccessTools.FieldRefAccess<StatusDisplay, List<PartStatusDisplay>>("statusDisplays");
@@ -51,7 +51,7 @@ namespace Loadmaster
         private CanvasGroup _group = null!;
         private TMP_Dropdown _model = null!, _saved = null!;
         private TMP_InputField _name = null!;
-        private TMP_Text _message = null!, _title = null!, _fold = null!, _delete = null!, _save = null!;
+        private TMP_Text _message = null!, _title = null!, _fold = null!, _delete = null!, _save = null!, _update = null!;
         private readonly List<Station> _stations = new List<Station>();
         private Rect _drawing, _plan; // the black field, and the part of it for the aircraft: the flags stand beside it
         private readonly List<(int Of, TMP_Text Text, Image Pole, Image Line)> _flags = new List<(int, TMP_Text, Image, Image)>();
@@ -113,6 +113,9 @@ namespace Loadmaster
 
             _title = Write(_me, "", 14f, Color.white, Pad, 0f, Wide - 50f, Bar, TextAlignmentOptions.Left);
             _fold = Press(_me, "", Wide - 34f, 4f, 28f, Bar - 8f, Fold, Fly(_menu));
+            _update = Press(_me, "", Wide - 40f - UpdateWide, 4f, UpdateWide, Bar - 8f, Updater.Install, Donate(_menu));
+            _update.fontSize = 12f;
+            Updates();
 
             Drawing.Fit fit = Silhouette();
             for (int i = 0; i < all.Count; i++)
@@ -383,6 +386,7 @@ namespace Loadmaster
                 if (_sure > 0f && Time.unscaledTime > _sure) Unsure();
                 if (Time.unscaledTime < _next) return;
                 _next = Time.unscaledTime + 0.1f;
+                Updates();
                 Follow();
             }
             catch (Exception e)
@@ -390,6 +394,24 @@ namespace Loadmaster
                 enabled = false;
                 Stations.Failed(this, e);
             }
+        }
+
+        /// <summary>The button for a new version stands in the title bar, so it is there on a folded panel too.</summary>
+        private void Updates()
+        {
+            Updater.Step now = Updater.Now;
+            var button = _update.GetComponentInParent<Button>(true);
+            button.gameObject.SetActive(now != Updater.Step.Nothing);
+            button.interactable = now == Updater.Step.Found || now == Updater.Step.Failed;
+            _update.text = now switch
+            {
+                Updater.Step.Found => $"Update to {Updater.Found!.Version}",
+                Updater.Step.Loading => "Updating...",
+                Updater.Step.Ready => "Restart the game",
+                Updater.Step.Failed => "Failed. Try again",
+                _ => "",
+            };
+            _title.rectTransform.sizeDelta = new Vector2(Wide - 50f - (now == Updater.Step.Nothing ? 0f : UpdateWide + 6f), Bar);
         }
 
         /// <summary>The panel shows what the game's own row of menus says, whoever changed it.</summary>
