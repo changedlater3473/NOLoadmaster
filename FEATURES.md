@@ -20,6 +20,7 @@ What the mod does in version 1.9.0.
 
 - Save under a name, load, replace and delete, for each aircraft
 - Weapons, fuel, cargo and its places are saved
+- Ready-made for each aircraft: air to air, air to ground, mixed, anti-ship, cruise missiles, submunitions, anti-radar
 - Says which weapons an airbase does not have when you load one
 - The file before the last change is kept as a backup
 

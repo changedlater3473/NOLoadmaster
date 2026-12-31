@@ -138,7 +138,36 @@ namespace Loadmaster
             return load;
         }
 
-        /// <summary>Hangs a saved loadout on the aircraft and says how it went.</summary>
+        /// <summary>The ready-made loadouts for this aircraft, from what its menus offer at this airbase.</summary>
+        internal static List<SavedLoad> Ready(LoadoutSelector screen)
+        {
+            var loads = new List<SavedLoad>();
+            Aircraft plane = Plane(screen);
+            var posts = new List<Post>();
+            foreach (WeaponSelector s in Selectors(screen))
+            {
+                HardpointSet set = Set(s);
+                posts.Add(new Post { Points = set.hardpoints.Count, Not = set.precludingHardpointSets.ConvertAll(b => (int)b), Offers = Offered(s).Where(m => m != null && m.info != null).Select(m => AsOffer(m!)).ToList() });
+            }
+            foreach ((string name, Offer?[] picks) in Packages.All(posts))
+                loads.Add(new SavedLoad { Aircraft = plane.definition.jsonKey, Name = name, Fuel = float.NaN, Stations = picks.Select(p => new SavedStation { Mount = p?.Key ?? "" }).ToList() });
+            return loads;
+        }
+
+        private static Offer AsOffer(WeaponMount m)
+        {
+            WeaponInfo w = m.info;
+            bool never = w.nuclear || w.cargo || w.troops || w.mountedUnit || w.sling || w.jato || m.Cargo || m.Troops || m.radar || m.slingloadHook;
+            bool jammer = w.jammer || m.countermeasure;
+            return new Offer
+            {
+                Key = m.jsonKey, Type = w.name, VsAir = w.effectiveness.antiAir, VsGround = w.effectiveness.antiSurface, VsRadar = w.effectiveness.antiRadar, Damage = w.pK, Cost = w.costPerRound,
+                RangeKm = w.targetRequirements.maxRange / 1000f, Count = Math.Max(m.ammo, 1), Far = w.overHorizon,
+                Kind = Packages.KindOf(w.name, w.missile, w.gun, jammer, w.energy && !jammer, m.tailHook, w.overHorizon, never, w.effectiveness.antiAir, w.effectiveness.antiSurface, w.effectiveness.antiRadar, w.costPerRound, m.emptyCost),
+            };
+        }
+
+        /// <summary>Hangs a loadout on the aircraft and says how it went. Without a fuel level the tank stays as it is.</summary>
         internal static string Load(LoadoutSelector screen, SavedLoad load)
         {
             Aircraft plane = Plane(screen);
@@ -154,7 +183,7 @@ namespace Loadmaster
             }
             screen.SaveDefaults();
             GameManager.aircraftCustomization.TryGetValue(plane.definition, out AircraftCustomization now);
-            GameManager.aircraftCustomization[plane.definition] = new AircraftCustomization(next, load.Fuel, now?.livery ?? 0);
+            GameManager.aircraftCustomization[plane.definition] = new AircraftCustomization(next, float.IsNaN(load.Fuel) ? now?.fuelLevel ?? 1f : load.Fuel, now?.livery ?? 0);
             plane.weaponManager.RemoveWeapons(); // else the cargo aboard would be taken for the one wanted
             screen.LoadDefaults();
             for (int i = 0; i < all.Count; i++)

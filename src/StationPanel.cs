@@ -712,13 +712,24 @@ namespace Loadmaster
 
         private string Typed => LoadoutFile.CleanName(_name.text).Trim();
 
+        private List<SavedLoad> _ready = new List<SavedLoad>();
+
         private void List()
         {
+            try
+            {
+                _ready = Stations.Ready(_screen);
+            }
+            catch (Exception e)
+            {
+                _ready = new List<SavedLoad>();
+                Plugin.Log?.LogError($"[Loadmaster] no ready-made loadouts: {e}");
+            }
             List<SavedLoad> mine = Stations.File.For(Aircraft);
             _saved.ClearOptions();
-            _saved.AddOptions(new[] { mine.Count == 0 ? "No saved loadouts" : $"Saved loadouts ({mine.Count})" }.Concat(mine.Select(l => l.Name)).ToList());
+            _saved.AddOptions(new[] { mine.Count == 0 ? "Load a loadout" : $"Load a loadout ({mine.Count} saved)" }.Concat(_ready.Select(l => "Ready-made: " + l.Name)).Concat(mine.Select(l => l.Name)).ToList());
             _saved.SetValueWithoutNotify(0);
-            _saved.interactable = mine.Count > 0;
+            _saved.interactable = _ready.Count + mine.Count > 0;
             Names();
         }
 
@@ -740,10 +751,12 @@ namespace Loadmaster
         private void Loading(int value)
         {
             if (value <= 0) return;
-            SavedLoad load = Stations.File.For(Aircraft)[value - 1];
+            bool ready = value <= _ready.Count;
+            SavedLoad load = ready ? _ready[value - 1] : Stations.File.For(Aircraft)[value - 1 - _ready.Count];
             _saved.SetValueWithoutNotify(0); // so the same one can be chosen again
             _message.text = Stations.Load(_screen, load);
-            _name.SetTextWithoutNotify(load.Name);
+            if (ready) Plugin.Log?.LogInfo($"[Loadmaster] ready-made {load.Name} for {load.Aircraft}: {string.Join(", ", load.Stations.Select(s => s.Mount == "" ? "-" : s.Mount))}");
+            _name.SetTextWithoutNotify(ready ? "" : load.Name);
             Names();
             _next = 0f;
         }
