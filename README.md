@@ -2,6 +2,8 @@
 
 A BepInEx mod for **Nuclear Option** that makes loading an aircraft visual.
 
+[All features](FEATURES.md)
+
 ## Weapon stations
 
 In the aircraft selection screen, a panel shows the silhouette of your aircraft.
