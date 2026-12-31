@@ -55,6 +55,18 @@ The APC moved to the ramp, where it goes out first:
 
 Saved loadouts work with both. They keep the units in their loading order, so a drop order set in Cargo Manager Plus comes back. Places set by hand in Loadmaster are only used without it; with it, the game packs the units.
 
+The pictures show the menu of Cargo Manager Plus, not of Loadmaster. Seven units, with the two AFV6 first in the drop order:
+
+![Cargo Manager Plus: the drop order before](pictures/cargo-manager-plus-1-before.jpg)
+
+A Hexhound dragged to the tail, so that it drops first:
+
+![Cargo Manager Plus: dragging a unit to the front of the drop order](pictures/cargo-manager-plus-2-dragging.jpg)
+
+The new order, in the menu and in the aircraft:
+
+![Cargo Manager Plus: the drop order after](pictures/cargo-manager-plus-3-after.jpg)
+
 ## Install
 
 1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64, Mono) into the game folder.
