@@ -4,6 +4,8 @@ A BepInEx mod for **Nuclear Option** that makes loading an aircraft visual.
 
 [All features](FEATURES.md)
 
+![The CI-22 Cricket with its weapons shown on the silhouette](pictures/stations.jpg)
+
 ## Weapon stations
 
 In the aircraft selection screen, a panel shows the silhouette of your aircraft.
@@ -17,6 +19,14 @@ In the aircraft selection screen, a panel shows the silhouette of your aircraft.
 
 Every choice goes through the game's own menus, so prices, supply and restrictions stay the game's.
 
+Click a station and its weapons are listed right there:
+
+![The weapon list open beside the outer left wing station](pictures/weapon-list.jpg)
+
+The same aircraft with a jammer on one wing only, saved as a loadout:
+
+![A loadout saved under the name Convoy escort](pictures/loadouts.jpg)
+
 ## Cargo bay
 
 Open **Manage Cargo** on an aircraft with a cargo bay.
@@ -27,6 +37,14 @@ Open **Manage Cargo** on an aircraft with a cargo bay.
 - **Let the game pack** goes back to the game's own layout.
 
 Placing cargo works in single player only.
+
+A recon truck on its way to the nose of the C-75. The green frame shows where it will stand:
+
+![Dragging a unit in the cargo bay](pictures/cargo-drag.jpg)
+
+The APC moved to the ramp, where it goes out first:
+
+![The APC at the ramp, in the panel and in the aircraft](pictures/cargo-bay.jpg)
 
 ## Install
 
