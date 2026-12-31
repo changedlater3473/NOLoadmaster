@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- your own game folder: put it in local.props, or build with -p:GameDir="..." -->
+  <Import Project="local.props" Condition="Exists('local.props')" />
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Loadmaster</AssemblyName>
+    <Product>Loadmaster</Product>
+    <Description>Pick weapons on a silhouette, save loadouts and place cargo by hand in Nuclear Option.</Description>
+    <Version>1.7.0</Version>
+    <RootNamespace>Loadmaster</RootNamespace>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <NoStdLib>true</NoStdLib>
+    <RestoreSources />
+    <NoWarn>$(NoWarn);CS0436;MSB3277;BepInEx002</NoWarn>
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Nuclear Option</GameDir>
+    <M>$(GameDir)\NuclearOption_Data\Managed</M>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(M)\netstandard.dll;$(M)\mscorlib.dll;$(M)\System.dll;$(M)\System.Core.dll;$(M)\Assembly-CSharp.dll;$(M)\Mirage.dll;$(M)\UnityEngine.dll;$(M)\UnityEngine.CoreModule.dll;$(M)\UnityEngine.IMGUIModule.dll;$(M)\UnityEngine.InputLegacyModule.dll;$(M)\UnityEngine.TextRenderingModule.dll;$(M)\UnityEngine.UI.dll;$(M)\UnityEngine.UIModule.dll;$(M)\UniTask.dll;$(M)\Unity.TextMeshPro.dll;$(GameDir)\BepInEx\core\BepInEx.dll;$(GameDir)\BepInEx\core\0Harmony.dll" Private="false" />
+  </ItemGroup>
+</Project>
